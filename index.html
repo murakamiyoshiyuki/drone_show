@@ -26,6 +26,22 @@
             border-radius: 10px;
             color: white;
             backdrop-filter: blur(10px);
+            max-width: 300px;
+            transition: transform 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            #controls {
+                left: 10px;
+                top: 10px;
+                padding: 15px;
+                max-width: calc(100vw - 40px);
+                transform-origin: top left;
+            }
+            
+            #controls.collapsed {
+                transform: translateX(-100%);
+            }
         }
         h2 {
             margin-top: 0;
@@ -43,6 +59,17 @@
             font-size: 14px;
             transition: all 0.3s;
             box-shadow: 0 4px 15px rgba(0, 255, 255, 0.3);
+            white-space: nowrap;
+            width: calc(100% - 10px);
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            button {
+                padding: 12px 15px;
+                font-size: 13px;
+                margin: 3px 5px;
+            }
         }
         button:hover {
             transform: translateY(-2px);
@@ -67,10 +94,54 @@
             font-family: monospace;
             font-size: 12px;
         }
+        
+        @media (max-width: 768px) {
+            #performance {
+                top: auto;
+                bottom: 20px;
+                right: 10px;
+                font-size: 11px;
+                padding: 8px;
+            }
+        }
+        
+        #menu-toggle {
+            display: none;
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 1001;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #00ffff;
+            padding: 10px;
+            border-radius: 5px;
+            color: #00ffff;
+            font-size: 20px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            text-align: center;
+            line-height: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            #menu-toggle {
+                display: block;
+            }
+            
+            h2 {
+                font-size: 18px;
+            }
+            
+            .info {
+                font-size: 11px;
+            }
+        }
     </style>
 </head>
 <body>
     <div id="canvas-container"></div>
+    <button id="menu-toggle" onclick="toggleMenu()">☰</button>
     <div id="controls">
         <h2>ドローンショー コントロール</h2>
         <button onclick="startPattern('sphere')">球体フォーメーション</button>
@@ -230,6 +301,9 @@
         function setupMouseControls() {
             let mouseX = 0, mouseY = 0;
             let targetX = 0, targetY = 0;
+            let touchStartX = 0, touchStartY = 0;
+            let touchStartDistance = 0;
+            let cameraDistance = 50;
 
             document.addEventListener('mousemove', (event) => {
                 mouseX = (event.clientX - window.innerWidth / 2) / 100;
@@ -239,6 +313,45 @@
             document.addEventListener('wheel', (event) => {
                 const zoomSpeed = 2;
                 camera.position.multiplyScalar(1 + event.deltaY * 0.001 * zoomSpeed);
+            });
+            
+            // Touch controls for mobile
+            renderer.domElement.addEventListener('touchstart', (event) => {
+                if (event.touches.length === 1) {
+                    touchStartX = event.touches[0].clientX;
+                    touchStartY = event.touches[0].clientY;
+                } else if (event.touches.length === 2) {
+                    const dx = event.touches[0].clientX - event.touches[1].clientX;
+                    const dy = event.touches[0].clientY - event.touches[1].clientY;
+                    touchStartDistance = Math.sqrt(dx * dx + dy * dy);
+                }
+            });
+            
+            renderer.domElement.addEventListener('touchmove', (event) => {
+                event.preventDefault();
+                
+                if (event.touches.length === 1) {
+                    const deltaX = (event.touches[0].clientX - touchStartX) / 100;
+                    const deltaY = (event.touches[0].clientY - touchStartY) / 100;
+                    
+                    mouseX = deltaX;
+                    mouseY = deltaY;
+                    
+                    touchStartX = event.touches[0].clientX;
+                    touchStartY = event.touches[0].clientY;
+                } else if (event.touches.length === 2) {
+                    const dx = event.touches[0].clientX - event.touches[1].clientX;
+                    const dy = event.touches[0].clientY - event.touches[1].clientY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (touchStartDistance > 0) {
+                        const scale = distance / touchStartDistance;
+                        camera.position.multiplyScalar(2 - scale);
+                        cameraDistance *= (2 - scale);
+                    }
+                    
+                    touchStartDistance = distance;
+                }
             });
 
             function updateCamera() {
@@ -429,6 +542,13 @@
         function toggleMusic() {
             console.log('音楽機能は実装されていません');
             alert('音楽機能は将来のアップデートで追加予定です');
+        }
+        
+        function toggleMenu() {
+            const controls = document.getElementById('controls');
+            controls.classList.toggle('collapsed');
+            const menuToggle = document.getElementById('menu-toggle');
+            menuToggle.textContent = controls.classList.contains('collapsed') ? '☰' : '✕';
         }
 
         init();
